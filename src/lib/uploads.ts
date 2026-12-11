@@ -8,20 +8,25 @@ const ALLOWED_SUBDIRS = new Set(["edificando"]);
 export function getUploadsRoot(): string {
   const envDir = process.env.UPLOADS_DIR?.trim();
   if (envDir) return envDir;
-  return path.join(process.cwd(), "uploads");
+  return path.join(/*turbopackIgnore: true*/ process.cwd(), "uploads");
 }
 
 export function getUploadDir(subdir: string): string {
-  return path.join(getUploadsRoot(), subdir);
+  return path.join(/*turbopackIgnore: true*/ getUploadsRoot(), subdir);
 }
 
 export function getLegacyPublicUploadDir(subdir: string): string {
-  return path.join(process.cwd(), "public", "uploads", subdir);
+  return path.join(
+    /*turbopackIgnore: true*/ process.cwd(),
+    "public",
+    "uploads",
+    subdir
+  );
 }
 
 export async function ensureUploadDir(subdir: string): Promise<string> {
   const dir = getUploadDir(subdir);
-  await mkdir(dir, { recursive: true });
+  await mkdir(/*turbopackIgnore: true*/ dir, { recursive: true });
   return dir;
 }
 
@@ -55,14 +60,16 @@ export function resolveUploadFile(segments: string[]): string | null {
   if (!isSafeSegment(name) || !name.toLowerCase().endsWith(".pdf")) return null;
 
   const candidates = [
-    path.join(getUploadDir(subdir), name),
-    path.join(getLegacyPublicUploadDir(subdir), name),
+    path.join(/*turbopackIgnore: true*/ getUploadDir(subdir), name),
+    path.join(/*turbopackIgnore: true*/ getLegacyPublicUploadDir(subdir), name),
   ];
   for (const candidate of candidates) {
-    const resolved = path.resolve(candidate);
-    const root = path.resolve(path.dirname(candidate));
+    const resolved = path.resolve(/*turbopackIgnore: true*/ candidate);
+    const root = path.resolve(
+      /*turbopackIgnore: true*/ path.dirname(candidate)
+    );
     if (!resolved.startsWith(root + path.sep) && resolved !== root) continue;
-    if (existsSync(resolved)) return resolved;
+    if (existsSync(/*turbopackIgnore: true*/ resolved)) return resolved;
   }
   return null;
 }
@@ -75,7 +82,7 @@ export async function serveUploadFromSegments(
     return NextResponse.json({ error: "Arquivo não encontrado" }, { status: 404 });
   }
 
-  const buffer = await readFile(filepath);
+  const buffer = await readFile(/*turbopackIgnore: true*/ filepath);
   const filename = path.basename(filepath);
 
   return new NextResponse(buffer, {

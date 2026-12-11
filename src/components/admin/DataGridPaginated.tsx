@@ -12,7 +12,6 @@ import {
   ChevronsLeft,
   ChevronsRight,
 } from "lucide-react";
-import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { Button } from "@/components/ui/Button";
@@ -105,23 +104,52 @@ export function DataGridPaginated<T>({
   const exportColumns = columns.filter((col) => String(col.key).toLowerCase() !== "acoes");
 
   const exportToExcel = () => {
-    const exportData = sortedData.map((item) => {
-      const row: Record<string, unknown> = {};
-      exportColumns.forEach((col) => {
-        if (col.exportValue) {
-          row[col.label] = col.exportValue(item);
-        } else {
-          const val = (item as Record<string, unknown>)[col.key as string];
-          row[col.label] = val ?? "";
-        }
-      });
-      return row;
-    });
+    const escapeXml = (value: unknown) =>
+      String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
 
-    const ws = XLSX.utils.json_to_sheet(exportData);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Dados");
-    XLSX.writeFile(wb, `${exportFileName}.xlsx`);
+    const rows = [
+      exportColumns.map((col) => col.label),
+      ...sortedData.map((item) =>
+        exportColumns.map((col) => {
+          if (col.exportValue) return col.exportValue(item);
+          const val = (item as Record<string, unknown>)[col.key as string];
+          return val ?? "";
+        })
+      ),
+    ];
+
+    const tableXml = rows
+      .map(
+        (row) =>
+          `<Row>${row
+            .map(
+              (cell) =>
+                `<Cell><Data ss:Type="String">${escapeXml(cell)}</Data></Cell>`
+            )
+            .join("")}</Row>`
+      )
+      .join("");
+
+    const xml = `<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Worksheet ss:Name="Dados">
+  <Table>${tableXml}</Table>
+ </Worksheet>
+</Workbook>`;
+
+    const blob = new Blob([xml], { type: "application/vnd.ms-excel" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${exportFileName}.xls`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const exportToPDF = () => {

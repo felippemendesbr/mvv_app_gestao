@@ -11,9 +11,9 @@ import {
   DEFAULT_QUILL_FORMATS,
   getQuillModulesWithCompressedImages,
 } from "@/lib/quillDefaultModules";
-import "react-quill/dist/quill.snow.css";
+import "react-quill-new/dist/quill.snow.css";
 
-const ReactQuill = dynamic(() => import("react-quill"), { ssr: false });
+const ReactQuill = dynamic(() => import("react-quill-new"), { ssr: false });
 
 export default function GaleraSantaPage() {
   const { canEdit } = useAuth();

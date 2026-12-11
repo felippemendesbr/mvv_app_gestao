@@ -47,9 +47,9 @@ export async function POST(request: Request) {
 
     const uploadDir = await ensureUploadDir("edificando");
     const filename = sanitizeUploadFilename(file.name);
-    const filepath = path.join(uploadDir, filename);
+    const filepath = path.join(/*turbopackIgnore: true*/ uploadDir, filename);
 
-    await writeFile(filepath, buffer);
+    await writeFile(/*turbopackIgnore: true*/ filepath, buffer);
 
     const baseUrl = buildPublicBaseUrl(request);
     const relativePath = `/uploads/edificando/${filename}`;
